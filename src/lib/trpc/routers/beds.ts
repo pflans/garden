@@ -1,5 +1,28 @@
 import { router, publicProcedure } from '../init';
+import { db } from '@/lib/db';
+import { beds } from '@/lib/schema';
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+
+const BedInput = z.object({
+  gardenId: z.string().uuid(),
+  name: z.string().default(''),
+  xPct: z.number().min(0).max(100),
+  yPct: z.number().min(0).max(100),
+  wPct: z.number().min(1).max(100),
+  hPct: z.number().min(1).max(100),
+  fillColor: z.string().default('#86efac'),
+});
 
 export const bedsRouter = router({
-  ping: publicProcedure.query(() => 'pong'),
+  create: publicProcedure.input(BedInput).mutation(async ({ input }) => {
+    const [bed] = await db.insert(beds).values(input).returning();
+    return bed;
+  }),
+
+  delete: publicProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ input }) => {
+      await db.delete(beds).where(eq(beds.id, input.id));
+    }),
 });
