@@ -45,6 +45,7 @@ export const gardenPlants = pgTable('garden_plants', {
   xPct: real('x_pct').notNull(),
   yPct: real('y_pct').notNull(),
   plantedAt: timestamp('planted_at'),
+  emoji: text('emoji').notNull().default('🌱'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 

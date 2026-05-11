@@ -46,7 +46,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants }:
   async function handleSeasonChange(year: number) {
     setSeason(year);
     const data = await utils.gardenPlants.listByGardenAndSeason.fetch({ gardenId, seasonYear: year });
-    setPlants(data as Plant[]);
+    setPlants(data);
   }
 
   function handleCanvasClicked(pos: { xPct: number; yPct: number }) {
@@ -60,6 +60,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants }:
       gardenId,
       libraryId: selected.libraryId,
       name: selected.name,
+      emoji: selected.emoji,
       seasonYear: season,
       xPct: pendingPos.xPct,
       yPct: pendingPos.yPct,

@@ -11,6 +11,7 @@ export const gardenPlantsRouter = router({
       bedId: z.string().uuid().optional(),
       libraryId: z.string().uuid().optional(),
       name: z.string().min(1),
+      emoji: z.string().default('🌱'),
       variety: z.string().default(''),
       seasonYear: z.number().int(),
       xPct: z.number().min(0).max(100),
