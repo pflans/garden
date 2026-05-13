@@ -69,6 +69,30 @@ export const gardenPlantsRouter = router({
       return row;
     }),
 
+  copyLastSeason: publicProcedure
+    .input(z.object({ gardenId: z.string().uuid(), fromYear: z.number().int(), toYear: z.number().int() }))
+    .mutation(async ({ input }) => {
+      const source = await db.select().from(gardenPlants).where(
+        and(eq(gardenPlants.gardenId, input.gardenId), eq(gardenPlants.seasonYear, input.fromYear)),
+      );
+      if (source.length === 0) return { copied: 0 };
+      const cloned = source.map((p) => ({
+        gardenId: p.gardenId,
+        bedId: p.bedId,
+        libraryId: p.libraryId,
+        name: p.name,
+        variety: p.variety,
+        seasonYear: input.toYear,
+        xPct: p.xPct,
+        yPct: p.yPct,
+        plantedAt: null,
+        lastHarvestedAt: null,
+        emoji: p.emoji,
+      }));
+      await db.insert(gardenPlants).values(cloned);
+      return { copied: cloned.length };
+    }),
+
   listByGardenAndSeason: publicProcedure
     .input(z.object({ gardenId: z.string().uuid(), seasonYear: z.number().int() }))
     .query(async ({ input }) => {

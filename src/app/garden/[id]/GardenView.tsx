@@ -59,6 +59,17 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
     setPlants(data as Plant[]);
   }
 
+  const renameGarden = trpc.gardens.rename.useMutation();
+  const deleteGarden = trpc.gardens.delete.useMutation({
+    onSuccess: () => router.push('/'),
+  });
+  const copyLast = trpc.gardenPlants.copyLastSeason.useMutation({
+    onSuccess: async () => {
+      const data = await utils.gardenPlants.listByGardenAndSeason.fetch({ gardenId, seasonYear: season });
+      setPlants(data as never);
+    },
+  });
+
   const createBed = trpc.beds.create.useMutation({
     onSuccess: (bed) => {
       setBeds((b) => [...b, bed]);
@@ -106,11 +117,29 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
 
   const overflowItems = [
     { label: 'Return to setup', icon: <Pencil size={14} />, onClick: enterSetup },
-    { label: 'Rename garden', icon: <Pencil size={14} />, onClick: () => {/* TASK 18 */} },
+    {
+      label: 'Rename garden',
+      icon: <Pencil size={14} />,
+      onClick: () => {
+        const next = window.prompt('Rename garden', gardenName);
+        if (next && next.trim()) renameGarden.mutate({ id: gardenId, name: next.trim() });
+      },
+    },
     'divider' as const,
-    { label: 'Copy last season', icon: <Copy size={14} />, onClick: () => {/* TASK 18 */} },
+    {
+      label: 'Copy last season',
+      icon: <Copy size={14} />,
+      onClick: () => copyLast.mutate({ gardenId, fromYear: season - 1, toYear: season }),
+    },
     'divider' as const,
-    { label: 'Delete garden', icon: <Trash2 size={14} />, onClick: () => {/* TASK 18 */}, danger: true },
+    {
+      label: 'Delete garden',
+      icon: <Trash2 size={14} />,
+      danger: true,
+      onClick: () => {
+        if (window.confirm('Delete this garden permanently?')) deleteGarden.mutate({ id: gardenId });
+      },
+    },
   ];
 
   return (
