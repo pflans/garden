@@ -1,27 +1,41 @@
-import { db } from '@/lib/db';
-import { gardens, beds, gardenPlants } from '@/lib/schema';
-import { eq, and } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { GardenView } from './GardenView';
+import { serverTrpc } from '@/lib/trpc/server';
+import { currentSeason } from '@/lib/utils/season';
 
-export default async function GardenPage({ params }: { params: Promise<{ id: string }> }) {
+type Params = { id: string };
+type SearchParams = { setup?: string };
+
+export default async function GardenPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<Params>;
+  searchParams: Promise<SearchParams>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
 
-  const [garden] = await db.select().from(gardens).where(eq(gardens.id, id));
-  if (!garden) notFound();
+  let result: Awaited<ReturnType<typeof serverTrpc.gardens.get>>;
+  try {
+    result = await serverTrpc.gardens.get({ id });
+  } catch {
+    notFound();
+  }
 
-  const currentYear = new Date().getFullYear();
-  const gardenBeds = await db.select().from(beds).where(eq(beds.gardenId, id));
-  const plants = await db.select().from(gardenPlants).where(
-    and(eq(gardenPlants.gardenId, id), eq(gardenPlants.seasonYear, currentYear))
-  );
+  const { garden, beds } = result;
+  const plants = await serverTrpc.gardenPlants.listByGardenAndSeason({
+    gardenId: id,
+    seasonYear: currentSeason(),
+  });
 
   return (
     <GardenView
-      gardenId={id}
+      gardenId={garden.id}
       gardenName={garden.name}
-      initialBeds={gardenBeds}
-      initialPlants={plants}
+      initialBeds={beds}
+      initialPlants={plants as never}
+      initialSetup={sp.setup === '1'}
     />
   );
 }
