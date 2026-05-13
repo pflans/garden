@@ -31,8 +31,7 @@ export default async function GardenPage({
 
   return (
     <GardenView
-      gardenId={garden.id}
-      gardenName={garden.name}
+      initialGarden={garden}
       initialBeds={beds}
       initialPlants={plants as Plant[]}
       initialSetup={sp.setup === '1'}

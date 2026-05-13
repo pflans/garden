@@ -22,6 +22,20 @@
       "when": 1778651147267,
       "tag": "0002_slimy_iron_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1778694482245,
+      "tag": "0003_flowery_human_fly",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1778696425530,
+      "tag": "0004_ambiguous_elektra",
+      "breakpoints": true
     }
   ]
 }

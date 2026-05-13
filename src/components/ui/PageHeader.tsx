@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 
 type Props = {
-  title: string;
+  title?: string;
   backHref?: string;
   eyebrow?: string;
   right?: ReactNode;
@@ -28,9 +28,11 @@ export function PageHeader({ title, backHref, eyebrow, right }: Props) {
               {eyebrow}
             </div>
           )}
-          <h1 className="font-serif font-medium text-base sm:text-xl text-ink leading-tight truncate">
-            {title}
-          </h1>
+          {title && (
+            <h1 className="font-serif font-medium text-base sm:text-xl text-ink leading-tight truncate">
+              {title}
+            </h1>
+          )}
         </div>
       </div>
       {right && <div className="flex items-center gap-1.5 flex-shrink-0">{right}</div>}

@@ -5,6 +5,14 @@ export const gardens = pgTable('gardens', {
   name: text('name').notNull(),
   widthM: real('width_m').notNull().default(10),
   heightM: real('height_m').notNull().default(6),
+  zipcode: text('zipcode'),
+  latitude: real('latitude'),
+  longitude: real('longitude'),
+  elevationFt: integer('elevation_ft'),
+  lastSpringFrost: text('last_spring_frost'),
+  firstFallFrost: text('first_fall_frost'),
+  growingSeasonDays: integer('growing_season_days'),
+  climateFetchedAt: timestamp('climate_fetched_at'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 });
@@ -19,6 +27,8 @@ export const beds = pgTable('beds', {
   wPct: real('w_pct').notNull(),
   hPct: real('h_pct').notNull(),
   fillColor: text('fill_color').notNull().default('#86efac'),
+  widthFt: real('width_ft'),
+  lengthFt: real('length_ft'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
@@ -49,6 +59,7 @@ export const gardenPlants = pgTable('garden_plants', {
   plantedAt: timestamp('planted_at'),
   lastHarvestedAt: timestamp('last_harvested_at'),
   emoji: text('emoji').notNull().default('🌱'),
+  description: text('description').notNull().default(''),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 

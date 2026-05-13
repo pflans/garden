@@ -28,6 +28,8 @@ export const bedsRouter = router({
       yPct: z.number().min(0).max(100).optional(),
       wPct: z.number().min(1).max(100).optional(),
       hPct: z.number().min(1).max(100).optional(),
+      widthFt: z.number().min(0.1).max(1000).nullable().optional(),
+      lengthFt: z.number().min(0.1).max(1000).nullable().optional(),
     }))
     .mutation(async ({ input }) => {
       const { id, ...rest } = input;

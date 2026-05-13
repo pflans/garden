@@ -55,6 +55,7 @@ export const gardenPlantsRouter = router({
           plantedAt: gardenPlants.plantedAt,
           lastHarvestedAt: gardenPlants.lastHarvestedAt,
           emoji: gardenPlants.emoji,
+          description: gardenPlants.description,
           bedId: gardenPlants.bedId,
           bedName: beds.name,
           daysToMaturity: plantLibrary.daysToMaturity,
@@ -67,6 +68,21 @@ export const gardenPlantsRouter = router({
         .where(eq(gardenPlants.id, input.id));
       if (!row) throw new Error('Plant not found');
       return row;
+    }),
+
+  update: publicProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      name: z.string().min(1).max(100).optional(),
+      description: z.string().max(2000).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const { id, ...patch } = input;
+      const [plant] = await db.update(gardenPlants)
+        .set(patch)
+        .where(eq(gardenPlants.id, id))
+        .returning();
+      return plant;
     }),
 
   // Beds are per-garden (not per-season), so cloning plants into the new

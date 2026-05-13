@@ -48,7 +48,10 @@ export function groupByReadiness<T extends PlantWithCycle>(
 
   for (const plant of plants) {
     if (plant.daysToMaturity == null) {
-      unknown.push(plant);
+      // Cut-and-come plants without a maturity value still belong in Growing —
+      // we can't compute progress, but they aren't "unknown" either.
+      if (plant.harvestFrequencyDays != null) growing.push(plant);
+      else unknown.push(plant);
       continue;
     }
     const grown = daysGrowing(plant, now);

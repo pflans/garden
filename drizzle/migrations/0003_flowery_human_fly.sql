@@ -1,0 +1,1 @@
+ALTER TABLE "garden_plants" ADD COLUMN "description" text DEFAULT '' NOT NULL;
