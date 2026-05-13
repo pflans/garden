@@ -9,6 +9,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
 import { trpc } from '@/lib/trpc/client';
 import { currentSeason } from '@/lib/utils/season';
+import { PlantsList } from '@/components/PlantsList';
 
 type Bed = { id: string; xPct: number; yPct: number; wPct: number; hPct: number; fillColor: string; name: string };
 type Plant = {
@@ -101,7 +102,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
         {setup ? (
           <SetupMapPlaceholder beds={beds} plants={plants} />
         ) : tab === 'plants' ? (
-          <PlantsTabPlaceholder plants={plants} />
+          <PlantsList gardenId={gardenId} plants={plants as never} onEnterSetup={enterSetup} />
         ) : (
           <MapTabPlaceholder beds={beds} plants={plants} />
         )}
@@ -124,9 +125,7 @@ function SetupBanner({ onDone }: { onDone: () => void }) {
   );
 }
 
-function PlantsTabPlaceholder({ plants }: { plants: Plant[] }) {
-  return <div className="p-4 text-center text-muted text-sm">Plants list — {plants.length} plants (Task 14)</div>;
-}
+
 function MapTabPlaceholder({ beds, plants }: { beds: Bed[]; plants: Plant[] }) {
   return (
     <div className="p-4 text-center text-muted text-sm">
