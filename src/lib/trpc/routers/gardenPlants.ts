@@ -1,6 +1,6 @@
 import { router, publicProcedure } from '../init';
 import { db } from '@/lib/db';
-import { gardenPlants } from '@/lib/schema';
+import { gardenPlants, plantLibrary, beds } from '@/lib/schema';
 import { eq, and } from 'drizzle-orm';
 import { z } from 'zod';
 
@@ -45,8 +45,33 @@ export const gardenPlantsRouter = router({
   listByGardenAndSeason: publicProcedure
     .input(z.object({ gardenId: z.string().uuid(), seasonYear: z.number().int() }))
     .query(async ({ input }) => {
-      return db.select().from(gardenPlants).where(
-        and(eq(gardenPlants.gardenId, input.gardenId), eq(gardenPlants.seasonYear, input.seasonYear))
-      );
+      const rows = await db
+        .select({
+          id: gardenPlants.id,
+          name: gardenPlants.name,
+          variety: gardenPlants.variety,
+          seasonYear: gardenPlants.seasonYear,
+          xPct: gardenPlants.xPct,
+          yPct: gardenPlants.yPct,
+          plantedAt: gardenPlants.plantedAt,
+          lastHarvestedAt: gardenPlants.lastHarvestedAt,
+          emoji: gardenPlants.emoji,
+          bedId: gardenPlants.bedId,
+          bedName: beds.name,
+          libraryId: gardenPlants.libraryId,
+          daysToMaturity: plantLibrary.daysToMaturity,
+          harvestFrequencyDays: plantLibrary.harvestFrequencyDays,
+          illustrationSlug: plantLibrary.illustrationSlug,
+        })
+        .from(gardenPlants)
+        .leftJoin(plantLibrary, eq(gardenPlants.libraryId, plantLibrary.id))
+        .leftJoin(beds, eq(gardenPlants.bedId, beds.id))
+        .where(
+          and(
+            eq(gardenPlants.gardenId, input.gardenId),
+            eq(gardenPlants.seasonYear, input.seasonYear),
+          ),
+        );
+      return rows;
     }),
 });
