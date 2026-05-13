@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { diaryEntries } from '@/lib/schema';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { getUploadUrl, getPublicUrl } from '@/lib/r2';
+import { isR2Configured, getUploadUrl, getPublicUrl } from '@/lib/r2';
 import { randomUUID } from 'crypto';
 
 export const diaryRouter = router({
@@ -19,7 +19,7 @@ export const diaryRouter = router({
     .input(z.object({
       gardenPlantId: z.string().uuid(),
       notes: z.string().default(''),
-      photoUrl: z.string().url().optional(),
+      photoUrl: z.string().optional(),
       seasonYear: z.number().int(),
     }))
     .mutation(async ({ input }) => {
@@ -37,8 +37,15 @@ export const diaryRouter = router({
   getPhotoUploadUrl: publicProcedure
     .input(z.object({ filename: z.string(), contentType: z.string() }))
     .mutation(async ({ input }) => {
+      if (!isR2Configured()) {
+        return { mode: 'local' as const, uploadUrl: '/api/upload-local' };
+      }
       const ext = input.filename.split('.').pop();
       const key = `diary/${randomUUID()}.${ext}`;
-      return { uploadUrl: await getUploadUrl(key, input.contentType), publicUrl: getPublicUrl(key) };
+      return {
+        mode: 'r2' as const,
+        uploadUrl: await getUploadUrl(key, input.contentType),
+        publicUrl: getPublicUrl(key),
+      };
     }),
 });

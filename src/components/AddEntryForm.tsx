@@ -9,28 +9,53 @@ type Props = { gardenPlantId: string; seasonYear: number; onAdded: () => void };
 export function AddEntryForm({ gardenPlantId, seasonYear, onAdded }: Props) {
   const [notes, setNotes] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const getUploadUrl = trpc.diary.getPhotoUploadUrl.useMutation();
+  const getUploadInfo = trpc.diary.getPhotoUploadUrl.useMutation();
   const addEntry = trpc.diary.add.useMutation({
-    onSuccess: () => { setNotes(''); setFile(null); onAdded(); },
+    onSuccess: () => { setNotes(''); setFile(null); setUploadError(null); onAdded(); },
   });
 
   async function submit() {
     if (!notes.trim() && !file) return;
+    setUploadError(null);
     let photoUrl: string | undefined;
+
     if (file) {
-      const { uploadUrl, publicUrl } = await getUploadUrl.mutateAsync({
-        filename: file.name,
-        contentType: file.type,
-      });
-      await fetch(uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
-      photoUrl = publicUrl;
+      setUploading(true);
+      try {
+        const info = await getUploadInfo.mutateAsync({ filename: file.name, contentType: file.type });
+        if (info.mode === 'r2') {
+          const resp = await fetch(info.uploadUrl, {
+            method: 'PUT',
+            body: file,
+            headers: { 'Content-Type': file.type },
+          });
+          if (!resp.ok) throw new Error(`Upload failed (${resp.status})`);
+          photoUrl = info.publicUrl;
+        } else {
+          const fd = new FormData();
+          fd.append('file', file);
+          const resp = await fetch(info.uploadUrl, { method: 'POST', body: fd });
+          if (!resp.ok) throw new Error(`Upload failed (${resp.status})`);
+          const data = await resp.json() as { publicUrl?: string; error?: string };
+          if (!data.publicUrl) throw new Error(data.error || 'Upload failed');
+          photoUrl = data.publicUrl;
+        }
+      } catch (err) {
+        setUploadError(err instanceof Error ? err.message : 'Upload failed');
+        setUploading(false);
+        return;
+      }
+      setUploading(false);
     }
+
     addEntry.mutate({ gardenPlantId, notes, photoUrl, seasonYear });
   }
 
-  const submitting = getUploadUrl.isPending || addEntry.isPending;
+  const submitting = uploading || addEntry.isPending;
 
   return (
     <div>
@@ -65,6 +90,7 @@ export function AddEntryForm({ gardenPlantId, seasonYear, onAdded }: Props) {
           {submitting ? 'Saving…' : 'Add Entry'}
         </Button>
       </div>
+      {uploadError && <p className="text-danger text-xs mt-2">{uploadError}</p>}
       {addEntry.isError && <p className="text-danger text-xs mt-2">Failed to save entry.</p>}
     </div>
   );
