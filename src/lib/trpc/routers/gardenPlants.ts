@@ -42,6 +42,33 @@ export const gardenPlantsRouter = router({
       await db.delete(gardenPlants).where(eq(gardenPlants.id, input.id));
     }),
 
+  byId: publicProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .query(async ({ input }) => {
+      const [row] = await db
+        .select({
+          id: gardenPlants.id,
+          gardenId: gardenPlants.gardenId,
+          name: gardenPlants.name,
+          variety: gardenPlants.variety,
+          seasonYear: gardenPlants.seasonYear,
+          plantedAt: gardenPlants.plantedAt,
+          lastHarvestedAt: gardenPlants.lastHarvestedAt,
+          emoji: gardenPlants.emoji,
+          bedId: gardenPlants.bedId,
+          bedName: beds.name,
+          daysToMaturity: plantLibrary.daysToMaturity,
+          harvestFrequencyDays: plantLibrary.harvestFrequencyDays,
+          illustrationSlug: plantLibrary.illustrationSlug,
+        })
+        .from(gardenPlants)
+        .leftJoin(plantLibrary, eq(gardenPlants.libraryId, plantLibrary.id))
+        .leftJoin(beds, eq(gardenPlants.bedId, beds.id))
+        .where(eq(gardenPlants.id, input.id));
+      if (!row) throw new Error('Plant not found');
+      return row;
+    }),
+
   listByGardenAndSeason: publicProcedure
     .input(z.object({ gardenId: z.string().uuid(), seasonYear: z.number().int() }))
     .query(async ({ input }) => {

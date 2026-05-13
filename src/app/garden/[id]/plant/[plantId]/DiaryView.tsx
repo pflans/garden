@@ -1,18 +1,34 @@
 'use client';
 import { useState } from 'react';
-import { DiaryEntryCard } from '@/components/DiaryEntryCard';
+import { Card } from '@/components/ui/Card';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { PlantIllustration } from '@/components/PlantIllustration';
 import { AddEntryForm } from '@/components/AddEntryForm';
+import { DiaryEntryCard } from '@/components/DiaryEntryCard';
+import { Plus } from 'lucide-react';
+import { daysGrowing, daysToFirstHarvest, progressPercent } from '@/lib/plantStats';
 import { trpc } from '@/lib/trpc/client';
 
 type Entry = { id: string; notes: string; photoUrl: string | null; entryDate: Date | string; seasonYear: number };
-type Plant = { id: string; name: string; variety: string; seasonYear: number };
 
-export function DiaryView({ gardenId, plant, initialEntries }: {
+type Plant = {
+  id: string;
   gardenId: string;
-  plant: Plant;
-  initialEntries: Entry[];
-}) {
+  name: string;
+  variety: string;
+  seasonYear: number;
+  plantedAt: Date | string | null;
+  lastHarvestedAt: Date | string | null;
+  emoji: string;
+  bedName: string | null;
+  daysToMaturity: number | null;
+  harvestFrequencyDays: number | null;
+  illustrationSlug: string | null;
+};
+
+export function DiaryView({ plant, initialEntries }: { plant: Plant; initialEntries: Entry[] }) {
   const [entries, setEntries] = useState<Entry[]>(initialEntries);
+  const [adding, setAdding] = useState(false);
   const deleteEntry = trpc.diary.delete.useMutation({
     onSuccess: (_, { id }) => setEntries((e) => e.filter((x) => x.id !== id)),
   });
@@ -21,23 +37,86 @@ export function DiaryView({ gardenId, plant, initialEntries }: {
   async function onAdded() {
     const data = await utils.diary.listByPlant.fetch({ gardenPlantId: plant.id });
     setEntries(data as Entry[]);
+    setAdding(false);
   }
 
+  const now = new Date();
+  const plantedAt = plant.plantedAt
+    ? plant.plantedAt instanceof Date
+      ? plant.plantedAt
+      : new Date(plant.plantedAt)
+    : null;
+  const norm = {
+    plantedAt,
+    daysToMaturity: plant.daysToMaturity,
+    harvestFrequencyDays: plant.harvestFrequencyDays,
+  };
+  const grown = daysGrowing(norm, now);
+  const pct = progressPercent(norm, now);
+  const remaining = daysToFirstHarvest(norm, now);
+  const isCutAndCome = plant.harvestFrequencyDays != null;
+
   return (
-    <div className="min-h-screen bg-green-50 pb-6">
-      <header className="bg-white border-b border-green-100 px-4 py-3 flex items-center gap-3">
-        <a href={`/garden/${gardenId}`} className="text-green-700 text-xl">←</a>
-        <div>
-          <h1 className="font-bold text-green-800">{plant.name}</h1>
-          <p className="text-xs text-gray-500">
-            {plant.variety ? `${plant.variety} · ` : ''}{plant.seasonYear}
-          </p>
-        </div>
-      </header>
-      <div className="p-4">
-        <AddEntryForm gardenPlantId={plant.id} seasonYear={plant.seasonYear} onAdded={onAdded} />
+    <div className="min-h-screen bg-paper pb-6">
+      <PageHeader
+        title={plant.name}
+        backHref={`/garden/${plant.gardenId}`}
+        eyebrow={`${plant.seasonYear}`}
+      />
+
+      <div className="px-4 pt-4">
+        <Card className="flex gap-3.5 items-center mb-4">
+          <div className="w-[70px] h-[70px] rounded-full bg-surface-alt flex items-center justify-center flex-shrink-0">
+            <PlantIllustration slug={plant.illustrationSlug} emoji={plant.emoji} size={50} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[10px] uppercase tracking-[0.18em] font-semibold text-sage truncate">
+              {plant.variety}{plant.bedName ? ` · ${plant.bedName}` : ''}
+            </div>
+            <h1 className="font-serif text-xl font-medium text-ink leading-tight mt-1">
+              {plant.bedName ? `In the ${plant.bedName}` : plant.name}
+            </h1>
+            <p className="text-xs text-muted mt-1">
+              {plantedAt ? `Planted ${plantedAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : 'Planted recently'} · {entries.length} entries
+            </p>
+          </div>
+        </Card>
+
+        {pct != null && (
+          <div className="mb-5 px-1">
+            <div className="bg-surface-alt h-1 rounded-full overflow-hidden">
+              <div className={`h-full ${pct >= 0.8 ? 'bg-clay' : 'bg-sage'}`} style={{ width: `${pct * 100}%` }} />
+            </div>
+            <div className="text-[11px] text-ink-2 mt-1.5 flex justify-between">
+              <span><strong className="text-ink">{grown}</strong> days growing · {Math.round(pct * 100)}% of {plant.daysToMaturity}-day cycle</span>
+              <span className={pct >= 0.8 ? 'text-[#8C4A2E] font-semibold' : 'text-sage-deep font-semibold'}>
+                {isCutAndCome
+                  ? `Pick every ~${plant.harvestFrequencyDays} days`
+                  : `~${remaining} days to first fruit`}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {!adding ? (
+          <button
+            onClick={() => setAdding(true)}
+            className="w-full bg-surface-alt rounded-2xl px-4 py-3 flex items-center gap-2.5 text-[14px] font-medium text-sage-deep mb-4 hover:bg-[#EEE9DC] transition-colors"
+          >
+            <span className="w-5 h-5 rounded-full bg-surface inline-flex items-center justify-center text-sage">
+              <Plus size={14} />
+            </span>
+            Add a note or photo
+          </button>
+        ) : (
+          <Card className="mb-4">
+            <AddEntryForm gardenPlantId={plant.id} seasonYear={plant.seasonYear} onAdded={onAdded} />
+            <button onClick={() => setAdding(false)} className="text-[12px] text-muted mt-3">Cancel</button>
+          </Card>
+        )}
+
         {entries.length === 0 ? (
-          <p className="text-center text-gray-400 py-8 text-sm">No entries yet. Add your first note above.</p>
+          <p className="text-center text-muted py-8 text-sm">No entries yet. Add your first note above.</p>
         ) : (
           [...entries].reverse().map((entry) => (
             <DiaryEntryCard key={entry.id} entry={entry} onDelete={(id) => deleteEntry.mutate({ id })} />

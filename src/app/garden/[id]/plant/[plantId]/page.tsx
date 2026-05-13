@@ -1,18 +1,18 @@
-import { db } from '@/lib/db';
-import { gardenPlants, diaryEntries } from '@/lib/schema';
-import { eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
 import { DiaryView } from './DiaryView';
+import { serverTrpc } from '@/lib/trpc/server';
 
 export default async function PlantDiaryPage({ params }: { params: Promise<{ id: string; plantId: string }> }) {
-  const { id: gardenId, plantId } = await params;
+  const { plantId } = await params;
 
-  const [plant] = await db.select().from(gardenPlants).where(eq(gardenPlants.id, plantId));
-  if (!plant) notFound();
+  let plant: Awaited<ReturnType<typeof serverTrpc.gardenPlants.byId>>;
+  try {
+    plant = await serverTrpc.gardenPlants.byId({ id: plantId });
+  } catch {
+    notFound();
+  }
 
-  const entries = await db.select().from(diaryEntries)
-    .where(eq(diaryEntries.gardenPlantId, plantId))
-    .orderBy(diaryEntries.entryDate);
+  const entries = await serverTrpc.diary.listByPlant({ gardenPlantId: plantId });
 
-  return <DiaryView gardenId={gardenId} plant={plant} initialEntries={entries} />;
+  return <DiaryView plant={plant} initialEntries={entries} />;
 }
