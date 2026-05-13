@@ -20,6 +20,21 @@ export const bedsRouter = router({
     return bed;
   }),
 
+  update: publicProcedure
+    .input(z.object({
+      id: z.string().uuid(),
+      name: z.string().optional(),
+      xPct: z.number().min(0).max(100).optional(),
+      yPct: z.number().min(0).max(100).optional(),
+      wPct: z.number().min(1).max(100).optional(),
+      hPct: z.number().min(1).max(100).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const { id, ...rest } = input;
+      const [bed] = await db.update(beds).set(rest).where(eq(beds.id, id)).returning();
+      return bed;
+    }),
+
   delete: publicProcedure
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ input }) => {

@@ -45,6 +45,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
   const [mode, setMode] = useState<'view' | 'draw-bed' | 'place-plant'>('view');
   const [showLibrary, setShowLibrary] = useState(false);
   const [pendingPos, setPendingPos] = useState<{ xPct: number; yPct: number } | null>(null);
+  const [pendingBedRect, setPendingBedRect] = useState<{ xPct: number; yPct: number; wPct: number; hPct: number } | null>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -74,6 +75,19 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
       setBeds((b) => [...b, bed]);
       setMode('view');
     },
+  });
+
+  const updateBed = trpc.beds.update.useMutation({
+    onSuccess: (bed) => setBeds((bs) => bs.map((b) => (b.id === bed.id ? bed : b))),
+  });
+  const deleteBed = trpc.beds.delete.useMutation({
+    onMutate: ({ id }) => setBeds((bs) => bs.filter((b) => b.id !== id)),
+  });
+  const movePlant = trpc.gardenPlants.move.useMutation({
+    onSuccess: (plant) => setPlants((ps) => ps.map((p) => (p.id === plant.id ? { ...p, xPct: plant.xPct, yPct: plant.yPct } : p))),
+  });
+  const removePlant = trpc.gardenPlants.remove.useMutation({
+    onMutate: ({ id }) => setPlants((ps) => ps.filter((p) => p.id !== id)),
   });
 
   const addPlant = trpc.gardenPlants.add.useMutation({
@@ -169,9 +183,15 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
               beds={beds}
               plants={plants as unknown as Parameters<typeof GardenCanvas>[0]['plants']}
               mode={mode}
-              onBedDrawn={(rect) => createBed.mutate({ gardenId, ...rect })}
+              setupMode
+              onBedDrawn={(rect) => setPendingBedRect(rect)}
               onCanvasClicked={handleCanvasClicked}
               onPlantClicked={(id: string) => router.push(`/garden/${gardenId}/plant/${id}`)}
+              onPlantMoved={(id, pos) => movePlant.mutate({ id, ...pos })}
+              onPlantDeleted={(id) => removePlant.mutate({ id })}
+              onBedMoved={(id, pos) => updateBed.mutate({ id, ...pos })}
+              onBedResized={(id, rect) => updateBed.mutate({ id, ...rect })}
+              onBedDeleted={(id) => deleteBed.mutate({ id })}
             />
             <div className="absolute right-5 bottom-5 flex flex-col gap-2 items-end">
               <Fab
@@ -208,6 +228,18 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
           onClose={() => {
             setShowLibrary(false);
             setMode('view');
+          }}
+        />
+      )}
+      {pendingBedRect && (
+        <PromptDialog
+          title="Name this bed"
+          initialValue=""
+          saveLabel="Create"
+          onCancel={() => setPendingBedRect(null)}
+          onSave={(name) => {
+            createBed.mutate({ gardenId, ...pendingBedRect, name: name || 'Bed' });
+            setPendingBedRect(null);
           }}
         />
       )}
