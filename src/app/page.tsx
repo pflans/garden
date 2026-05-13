@@ -1,41 +1,138 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Sprout } from 'lucide-react';
 import { trpc } from '@/lib/trpc/client';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Input, Field } from '@/components/ui/Input';
+import { Chip } from '@/components/ui/Chip';
+import {
+  SetupOrJumpPrompt,
+  getSavedIntent,
+  saveIntent,
+} from '@/components/SetupOrJumpPrompt';
 
 export default function HomePage() {
   const [name, setName] = useState('');
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [pendingGardenId, setPendingGardenId] = useState<string | null>(null);
   const router = useRouter();
+  const recent = trpc.gardens.listRecent.useQuery();
+
   const createGarden = trpc.gardens.create.useMutation({
-    onSuccess: (garden) => router.push(`/garden/${garden.id}`),
+    onSuccess: (garden) => {
+      const saved = getSavedIntent();
+      if (saved) {
+        router.push(saved === 'setup' ? `/garden/${garden.id}?setup=1` : `/garden/${garden.id}`);
+      } else {
+        setPendingGardenId(garden.id);
+        setShowPrompt(true);
+      }
+    },
   });
 
+  function handleChoose(intent: 'setup' | 'jump') {
+    saveIntent(intent);
+    setShowPrompt(false);
+    if (pendingGardenId) {
+      router.push(intent === 'setup' ? `/garden/${pendingGardenId}?setup=1` : `/garden/${pendingGardenId}`);
+    }
+  }
+
+  const hasGardens = (recent.data?.length ?? 0) > 0;
+  const primary = recent.data?.[0];
+
   return (
-    <main className="min-h-screen bg-green-50 flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        <h1 className="text-3xl font-bold text-green-800 mb-2">🌱 Garden Tracker</h1>
-        <p className="text-green-700 mb-6">Plan, log, and remember what grows.</p>
-        <div className="bg-white rounded-2xl shadow p-6">
-          <h2 className="text-lg font-semibold mb-4">Start a new garden</h2>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && createGarden.mutate({ name })}
-            placeholder="My backyard garden"
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 mb-3 text-sm"
-          />
-          <button
-            onClick={() => createGarden.mutate({ name })}
-            disabled={createGarden.isPending || !name.trim()}
-            className="w-full bg-green-600 text-white rounded-lg py-2 font-medium disabled:opacity-50"
-          >
-            {createGarden.isPending ? 'Creating…' : 'Create Garden'}
-          </button>
-          {createGarden.isError && (
-            <p className="text-red-500 text-sm mt-2">Failed to create garden.</p>
-          )}
+    <main className="min-h-screen bg-paper">
+      <div className="max-w-md mx-auto px-5 py-10">
+        <div className="text-[11px] uppercase tracking-[0.18em] font-semibold text-sage mb-2">
+          Garden tracker
         </div>
+
+        {hasGardens && primary ? (
+          <>
+            <h1 className="font-serif font-medium text-[36px] leading-[1.05] tracking-tight text-ink mb-1">
+              {primary.name}
+            </h1>
+            <p className="text-[13px] text-muted mb-5">
+              Started {new Date(primary.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
+            </p>
+            <Button
+              variant="primary"
+              className="w-full mb-8"
+              onClick={() => router.push(`/garden/${primary.id}`)}
+            >
+              Open garden
+            </Button>
+
+            {recent.data!.length > 1 && (
+              <div>
+                <div className="text-[11px] uppercase tracking-[0.18em] font-semibold text-sage mb-2.5">
+                  Other gardens
+                </div>
+                <Card soft className="py-2 px-4">
+                  {recent.data!.slice(1).map((g) => (
+                    <button
+                      key={g.id}
+                      onClick={() => router.push(`/garden/${g.id}`)}
+                      className="flex items-center justify-between w-full py-2.5 border-b border-dashed border-border-subtle last:border-0"
+                    >
+                      <span className="font-serif text-[15px] text-ink">{g.name}</span>
+                      <Chip tone="neutral">
+                        {new Date(g.createdAt).getFullYear()}
+                      </Chip>
+                    </button>
+                  ))}
+                </Card>
+              </div>
+            )}
+
+            <button
+              onClick={() => setName('')}
+              className="block mt-6 text-center w-full text-[13px] text-sage-deep font-semibold"
+            >
+              + Start another garden
+            </button>
+          </>
+        ) : (
+          <div className="text-center mb-6">
+            <Sprout size={56} className="text-sage mx-auto mb-3" />
+            <h1 className="font-serif font-medium text-[32px] leading-tight text-ink mb-1">
+              Start your garden
+            </h1>
+            <p className="text-[14px] text-ink-2 mb-6">
+              Plan beds, track plants, remember what grows.
+            </p>
+          </div>
+        )}
+
+        {!hasGardens && (
+          <Card>
+            <Field label="Garden name" hint="A short name you'll recognize.">
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Backyard garden"
+                onKeyDown={(e) => e.key === 'Enter' && name.trim() && createGarden.mutate({ name })}
+              />
+            </Field>
+            <Button
+              variant="primary"
+              className="w-full mt-4"
+              disabled={createGarden.isPending || !name.trim()}
+              onClick={() => createGarden.mutate({ name })}
+            >
+              {createGarden.isPending ? 'Creating…' : 'Create garden'}
+            </Button>
+            {createGarden.isError && (
+              <p className="text-[13px] text-danger mt-2">Failed to create garden.</p>
+            )}
+          </Card>
+        )}
       </div>
+
+      {showPrompt && <SetupOrJumpPrompt onChoose={handleChoose} />}
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import { router, publicProcedure } from '../init';
 import { db } from '@/lib/db';
 import { gardens, beds } from '@/lib/schema';
-import { eq } from 'drizzle-orm';
+import { eq, desc } from 'drizzle-orm';
 import { z } from 'zod';
 
 export const gardensRouter = router({
@@ -20,4 +20,8 @@ export const gardensRouter = router({
       const gardenBeds = await db.select().from(beds).where(eq(beds.gardenId, input.id));
       return { garden, beds: gardenBeds };
     }),
+
+  listRecent: publicProcedure.query(async () => {
+    return db.select().from(gardens).orderBy(desc(gardens.updatedAt)).limit(5);
+  }),
 });
