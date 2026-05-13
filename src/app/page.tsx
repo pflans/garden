@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input, Field } from '@/components/ui/Input';
 import { Chip } from '@/components/ui/Chip';
+import { PlantIllustration } from '@/components/PlantIllustration';
+import { currentSeason } from '@/lib/utils/season';
 import {
   SetupOrJumpPrompt,
   getSavedIntent,
@@ -16,6 +18,7 @@ import {
 export default function HomePage() {
   const [name, setName] = useState('');
   const [showPrompt, setShowPrompt] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
   const [pendingGardenId, setPendingGardenId] = useState<string | null>(null);
   const router = useRouter();
   const recent = trpc.gardens.listRecent.useQuery();
@@ -43,6 +46,11 @@ export default function HomePage() {
   const hasGardens = (recent.data?.length ?? 0) > 0;
   const primary = recent.data?.[0];
 
+  const recentPlants = trpc.gardenPlants.listByGardenAndSeason.useQuery(
+    { gardenId: primary?.id ?? '', seasonYear: currentSeason() },
+    { enabled: !!primary },
+  );
+
   return (
     <main className="min-h-screen bg-paper">
       <div className="max-w-md mx-auto px-5 py-10">
@@ -65,6 +73,31 @@ export default function HomePage() {
             >
               Open garden
             </Button>
+
+            {(recentPlants.data?.length ?? 0) > 0 && (
+              <div className="mb-6">
+                <div className="text-[11px] uppercase tracking-[0.18em] font-semibold text-sage mb-2.5">
+                  In the bed now
+                </div>
+                <Card soft className="py-2 px-4">
+                  {recentPlants.data!.slice(0, 5).map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center gap-3 py-2.5 border-b border-dashed border-border-subtle last:border-0"
+                    >
+                      <PlantIllustration slug={p.illustrationSlug} emoji={p.emoji} size={32} />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-serif text-[15px] text-ink truncate">{p.name}</div>
+                        {p.variety && (
+                          <div className="text-[11px] text-muted truncate">{p.variety}</div>
+                        )}
+                      </div>
+                      <Chip tone="sage">{p.seasonYear}</Chip>
+                    </div>
+                  ))}
+                </Card>
+              </div>
+            )}
 
             {recent.data!.length > 1 && (
               <div>
@@ -89,7 +122,7 @@ export default function HomePage() {
             )}
 
             <button
-              onClick={() => setName('')}
+              onClick={() => setShowCreate(true)}
               className="block mt-6 text-center w-full text-[13px] text-sage-deep font-semibold"
             >
               + Start another garden
@@ -107,7 +140,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {!hasGardens && (
+        {(!hasGardens || showCreate) && (
           <Card>
             <Field label="Garden name" hint="A short name you'll recognize.">
               <Input

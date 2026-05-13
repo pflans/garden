@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { GardenView } from './GardenView';
+import { GardenView, type Plant } from './GardenView';
 import { serverTrpc } from '@/lib/trpc/server';
 import { currentSeason } from '@/lib/utils/season';
 
@@ -34,7 +34,7 @@ export default async function GardenPage({
       gardenId={garden.id}
       gardenName={garden.name}
       initialBeds={beds}
-      initialPlants={plants as never}
+      initialPlants={plants as Plant[]}
       initialSetup={sp.setup === '1'}
     />
   );

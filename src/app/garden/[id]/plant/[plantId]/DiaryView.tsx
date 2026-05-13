@@ -26,9 +26,9 @@ type Plant = {
   illustrationSlug: string | null;
 };
 
-export function DiaryView({ plant, initialEntries }: { plant: Plant; initialEntries: Entry[] }) {
+export function DiaryView({ plant, initialEntries, initialAdding = false }: { plant: Plant; initialEntries: Entry[]; initialAdding?: boolean }) {
   const [entries, setEntries] = useState<Entry[]>(initialEntries);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(initialAdding);
   const deleteEntry = trpc.diary.delete.useMutation({
     onSuccess: (_, { id }) => setEntries((e) => e.filter((x) => x.id !== id)),
   });
@@ -45,6 +45,11 @@ export function DiaryView({ plant, initialEntries }: { plant: Plant; initialEntr
     ? plant.plantedAt instanceof Date
       ? plant.plantedAt
       : new Date(plant.plantedAt)
+    : null;
+  const lastHarvestedAt = plant.lastHarvestedAt
+    ? plant.lastHarvestedAt instanceof Date
+      ? plant.lastHarvestedAt
+      : new Date(plant.lastHarvestedAt)
     : null;
   const norm = {
     plantedAt,
@@ -91,7 +96,7 @@ export function DiaryView({ plant, initialEntries }: { plant: Plant; initialEntr
               <span><strong className="text-ink">{grown}</strong> days growing · {Math.round(pct * 100)}% of {plant.daysToMaturity}-day cycle</span>
               <span className={pct >= 0.8 ? 'text-[#8C4A2E] font-semibold' : 'text-sage-deep font-semibold'}>
                 {isCutAndCome
-                  ? `Pick every ~${plant.harvestFrequencyDays} days`
+                  ? `Pick every ~${plant.harvestFrequencyDays} days${lastHarvestedAt ? ` · last picked ${lastHarvestedAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}`
                   : `~${remaining} days to first fruit`}
               </span>
             </div>

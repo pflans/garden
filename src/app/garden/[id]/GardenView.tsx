@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { ListPlant } from '@/components/PlantsList';
 import { Pencil, Copy, Trash2, Square, Sprout } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { OverflowMenu } from '@/components/ui/OverflowMenu';
@@ -15,21 +16,12 @@ import { Fab } from '@/components/ui/Fab';
 import { PlantLibraryModal } from '@/components/PlantLibraryModal';
 
 type Bed = { id: string; xPct: number; yPct: number; wPct: number; hPct: number; fillColor: string; name: string };
-type Plant = {
-  id: string;
-  name: string;
-  variety: string;
+export type Plant = ListPlant & {
   seasonYear: number;
   xPct: number;
   yPct: number;
-  plantedAt: Date | string | null;
   lastHarvestedAt: Date | string | null;
-  emoji: string;
   bedId: string | null;
-  bedName: string | null;
-  daysToMaturity: number | null;
-  harvestFrequencyDays: number | null;
-  illustrationSlug: string | null;
 };
 
 type Props = {
@@ -42,6 +34,7 @@ type Props = {
 
 export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, initialSetup }: Props) {
   const router = useRouter();
+  const [displayName, setDisplayName] = useState(gardenName);
   const [beds, setBeds] = useState<Bed[]>(initialBeds);
   const [plants, setPlants] = useState<Plant[]>(initialPlants);
   const [season, setSeason] = useState(currentSeason());
@@ -59,14 +52,16 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
     setPlants(data as Plant[]);
   }
 
-  const renameGarden = trpc.gardens.rename.useMutation();
+  const renameGarden = trpc.gardens.rename.useMutation({
+    onSuccess: (g) => setDisplayName(g.name),
+  });
   const deleteGarden = trpc.gardens.delete.useMutation({
     onSuccess: () => router.push('/'),
   });
   const copyLast = trpc.gardenPlants.copyLastSeason.useMutation({
     onSuccess: async () => {
       const data = await utils.gardenPlants.listByGardenAndSeason.fetch({ gardenId, seasonYear: season });
-      setPlants(data as never);
+      setPlants(data as Plant[]);
     },
   });
 
@@ -79,7 +74,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
 
   const addPlant = trpc.gardenPlants.add.useMutation({
     onSuccess: (plant) => {
-      setPlants((p) => [...p, plant as never]);
+      setPlants((p) => [...p, plant as unknown as Plant]);
       setShowLibrary(false);
       setPendingPos(null);
       setMode('view');
@@ -121,7 +116,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
       label: 'Rename garden',
       icon: <Pencil size={14} />,
       onClick: () => {
-        const next = window.prompt('Rename garden', gardenName);
+        const next = window.prompt('Rename garden', displayName);
         if (next && next.trim()) renameGarden.mutate({ id: gardenId, name: next.trim() });
       },
     },
@@ -145,7 +140,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
   return (
     <div className="min-h-screen bg-paper flex flex-col">
       <PageHeader
-        title={gardenName}
+        title={displayName}
         backHref="/"
         right={
           <>
@@ -173,7 +168,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
           <div className="p-3 relative h-full">
             <GardenCanvas
               beds={beds}
-              plants={plants as never}
+              plants={plants as unknown as Parameters<typeof GardenCanvas>[0]['plants']}
               mode={mode}
               onBedDrawn={(rect) => createBed.mutate({ gardenId, ...rect })}
               onCanvasClicked={handleCanvasClicked}
@@ -195,12 +190,12 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
             </div>
           </div>
         ) : tab === 'plants' ? (
-          <PlantsList gardenId={gardenId} plants={plants as never} onEnterSetup={enterSetup} />
+          <PlantsList gardenId={gardenId} plants={plants} onEnterSetup={enterSetup} />
         ) : (
           <div className="p-3">
             <GardenCanvas
               beds={beds}
-              plants={plants as never}
+              plants={plants as unknown as Parameters<typeof GardenCanvas>[0]['plants']}
               mode="view"
               readOnly
               onPlantClicked={(id: string) => router.push(`/garden/${gardenId}/plant/${id}`)}

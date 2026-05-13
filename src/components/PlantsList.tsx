@@ -12,7 +12,7 @@ import {
   type PlantWithCycle,
 } from '@/lib/plantStats';
 
-type ListPlant = PlantWithCycle & {
+export type ListPlant = PlantWithCycle & {
   emoji: string;
   illustrationSlug: string | null;
   bedName: string | null;
@@ -56,6 +56,7 @@ export function PlantsList({ gardenId, plants, onEnterSetup }: Props) {
               plant={p}
               now={now}
               onClick={() => router.push(`/garden/${gardenId}/plant/${p.id}`)}
+              onAdd={() => router.push(`/garden/${gardenId}/plant/${p.id}?add=1`)}
               progressTone="clay"
             />
           ))}
@@ -69,6 +70,7 @@ export function PlantsList({ gardenId, plants, onEnterSetup }: Props) {
               plant={p}
               now={now}
               onClick={() => router.push(`/garden/${gardenId}/plant/${p.id}`)}
+              onAdd={() => router.push(`/garden/${gardenId}/plant/${p.id}?add=1`)}
               progressTone="sage"
             />
           ))}
@@ -82,6 +84,7 @@ export function PlantsList({ gardenId, plants, onEnterSetup }: Props) {
               plant={p}
               now={now}
               onClick={() => router.push(`/garden/${gardenId}/plant/${p.id}`)}
+              onAdd={() => router.push(`/garden/${gardenId}/plant/${p.id}?add=1`)}
               progressTone="sage"
             />
           ))}
@@ -105,10 +108,11 @@ type RowProps = {
   plant: PlantWithCycle & { emoji: string; illustrationSlug: string | null; bedName: string | null };
   now: Date;
   onClick: () => void;
+  onAdd: () => void;
   progressTone: 'sage' | 'clay';
 };
 
-function PlantRow({ plant, now, onClick, progressTone }: RowProps) {
+function PlantRow({ plant, now, onClick, onAdd, progressTone }: RowProps) {
   const grown = daysGrowing(plant, now);
   const pct = progressPercent(plant, now);
   const remaining = daysToFirstHarvest(plant, now);
@@ -150,7 +154,7 @@ function PlantRow({ plant, now, onClick, progressTone }: RowProps) {
       <button
         onClick={(e) => {
           e.stopPropagation();
-          onClick();
+          onAdd();
         }}
         className="w-8 h-8 rounded-full bg-surface-alt text-sage-deep flex items-center justify-center flex-shrink-0"
         aria-label="Add note"
