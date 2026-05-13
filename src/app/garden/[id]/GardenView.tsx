@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { trpc } from '@/lib/trpc/client';
 import { currentSeason } from '@/lib/utils/season';
 import { PlantsList } from '@/components/PlantsList';
+import { GardenCanvas } from '@/components/GardenCanvas';
 
 type Bed = { id: string; xPct: number; yPct: number; wPct: number; hPct: number; fillColor: string; name: string };
 type Plant = {
@@ -104,7 +105,15 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
         ) : tab === 'plants' ? (
           <PlantsList gardenId={gardenId} plants={plants as never} onEnterSetup={enterSetup} />
         ) : (
-          <MapTabPlaceholder beds={beds} plants={plants} />
+          <div className="p-3">
+            <GardenCanvas
+              beds={beds}
+              plants={plants as never}
+              mode="view"
+              readOnly
+              onPlantClicked={(id: string) => router.push(`/garden/${gardenId}/plant/${id}`)}
+            />
+          </div>
         )}
       </div>
     </div>
@@ -126,13 +135,6 @@ function SetupBanner({ onDone }: { onDone: () => void }) {
 }
 
 
-function MapTabPlaceholder({ beds, plants }: { beds: Bed[]; plants: Plant[] }) {
-  return (
-    <div className="p-4 text-center text-muted text-sm">
-      Map ({beds.length} beds, {plants.length} plants) — Task 15
-    </div>
-  );
-}
 function SetupMapPlaceholder({ beds, plants }: { beds: Bed[]; plants: Plant[] }) {
   return (
     <div className="p-4 text-center text-muted text-sm">
