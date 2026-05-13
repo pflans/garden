@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Copy, Trash2 } from 'lucide-react';
+import { Pencil, Copy, Trash2, Square, Sprout } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { OverflowMenu } from '@/components/ui/OverflowMenu';
 import { SeasonNav } from '@/components/SeasonNav';
@@ -11,6 +11,8 @@ import { trpc } from '@/lib/trpc/client';
 import { currentSeason } from '@/lib/utils/season';
 import { PlantsList } from '@/components/PlantsList';
 import { GardenCanvas } from '@/components/GardenCanvas';
+import { Fab } from '@/components/ui/Fab';
+import { PlantLibraryModal } from '@/components/PlantLibraryModal';
 
 type Bed = { id: string; xPct: number; yPct: number; wPct: number; hPct: number; fillColor: string; name: string };
 type Plant = {
@@ -45,6 +47,9 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
   const [season, setSeason] = useState(currentSeason());
   const [setup, setSetup] = useState(initialSetup);
   const [tab, setTab] = useState<'plants' | 'map'>('plants');
+  const [mode, setMode] = useState<'view' | 'draw-bed' | 'place-plant'>('view');
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [pendingPos, setPendingPos] = useState<{ xPct: number; yPct: number } | null>(null);
 
   const utils = trpc.useUtils();
 
@@ -52,6 +57,41 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
     setSeason(year);
     const data = await utils.gardenPlants.listByGardenAndSeason.fetch({ gardenId, seasonYear: year });
     setPlants(data as Plant[]);
+  }
+
+  const createBed = trpc.beds.create.useMutation({
+    onSuccess: (bed) => {
+      setBeds((b) => [...b, bed]);
+      setMode('view');
+    },
+  });
+
+  const addPlant = trpc.gardenPlants.add.useMutation({
+    onSuccess: (plant) => {
+      setPlants((p) => [...p, plant as never]);
+      setShowLibrary(false);
+      setPendingPos(null);
+      setMode('view');
+    },
+  });
+
+  function handleCanvasClicked(pos: { xPct: number; yPct: number }) {
+    setPendingPos(pos);
+    setShowLibrary(true);
+  }
+
+  function handlePlantSelected(selected: { libraryId: string; name: string; emoji: string }) {
+    if (!pendingPos) return;
+    addPlant.mutate({
+      gardenId,
+      libraryId: selected.libraryId,
+      name: selected.name,
+      emoji: selected.emoji,
+      seasonYear: season,
+      xPct: pendingPos.xPct,
+      yPct: pendingPos.yPct,
+      plantedAt: new Date().toISOString(),
+    });
   }
 
   function enterSetup() {
@@ -101,7 +141,30 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
 
       <div className="flex-1 relative">
         {setup ? (
-          <SetupMapPlaceholder beds={beds} plants={plants} />
+          <div className="p-3 relative h-full">
+            <GardenCanvas
+              beds={beds}
+              plants={plants as never}
+              mode={mode}
+              onBedDrawn={(rect) => createBed.mutate({ gardenId, ...rect })}
+              onCanvasClicked={handleCanvasClicked}
+              onPlantClicked={(id: string) => router.push(`/garden/${gardenId}/plant/${id}`)}
+            />
+            <div className="absolute right-5 bottom-5 flex flex-col gap-2 items-end">
+              <Fab
+                variant="secondary"
+                label="Draw bed"
+                icon={<Square size={14} />}
+                onClick={() => setMode((m) => (m === 'draw-bed' ? 'view' : 'draw-bed'))}
+              />
+              <Fab
+                variant="primary"
+                label="Add plant"
+                icon={<Sprout size={16} />}
+                onClick={() => setMode((m) => (m === 'place-plant' ? 'view' : 'place-plant'))}
+              />
+            </div>
+          </div>
         ) : tab === 'plants' ? (
           <PlantsList gardenId={gardenId} plants={plants as never} onEnterSetup={enterSetup} />
         ) : (
@@ -116,6 +179,15 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
           </div>
         )}
       </div>
+      {showLibrary && (
+        <PlantLibraryModal
+          onSelect={handlePlantSelected}
+          onClose={() => {
+            setShowLibrary(false);
+            setMode('view');
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -130,15 +202,6 @@ function SetupBanner({ onDone }: { onDone: () => void }) {
       <Button size="sm" onClick={onDone} className="bg-ink text-paper hover:bg-ink">
         Done
       </Button>
-    </div>
-  );
-}
-
-
-function SetupMapPlaceholder({ beds, plants }: { beds: Bed[]; plants: Plant[] }) {
-  return (
-    <div className="p-4 text-center text-muted text-sm">
-      Setup map ({beds.length} beds, {plants.length} plants) — Task 16
     </div>
   );
 }
