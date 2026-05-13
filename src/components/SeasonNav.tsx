@@ -8,10 +8,7 @@ function shortLabel(year: number, now: Date) {
   // Months → season buckets: Dec/Jan/Feb=0, Mar-May=1, Jun-Aug=2, Sep-Nov=3
   const m = now.getMonth();
   const season = m === 11 ? 0 : Math.floor((m + 1) / 3);
-  if (year === now.getFullYear()) {
-    return `${SEASON_LABEL[season]} '${String(year).slice(-2)}`;
-  }
-  return `${year}`;
+  return `${SEASON_LABEL[season]} '${String(year).slice(-2)}`;
 }
 
 export function SeasonNav({ current, onChange }: { current: number; onChange: (year: number) => void }) {

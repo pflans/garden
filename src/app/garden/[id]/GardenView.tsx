@@ -14,6 +14,8 @@ import { PlantsList } from '@/components/PlantsList';
 import { GardenCanvas } from '@/components/GardenCanvas';
 import { Fab } from '@/components/ui/Fab';
 import { PlantLibraryModal } from '@/components/PlantLibraryModal';
+import { PromptDialog } from '@/components/ui/PromptDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 type Bed = { id: string; xPct: number; yPct: number; wPct: number; hPct: number; fillColor: string; name: string };
 export type Plant = ListPlant & {
@@ -43,6 +45,8 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
   const [mode, setMode] = useState<'view' | 'draw-bed' | 'place-plant'>('view');
   const [showLibrary, setShowLibrary] = useState(false);
   const [pendingPos, setPendingPos] = useState<{ xPct: number; yPct: number } | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const utils = trpc.useUtils();
 
@@ -115,10 +119,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
     {
       label: 'Rename garden',
       icon: <Pencil size={14} />,
-      onClick: () => {
-        const next = window.prompt('Rename garden', displayName);
-        if (next && next.trim()) renameGarden.mutate({ id: gardenId, name: next.trim() });
-      },
+      onClick: () => setRenameOpen(true),
     },
     'divider' as const,
     {
@@ -131,9 +132,7 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
       label: 'Delete garden',
       icon: <Trash2 size={14} />,
       danger: true,
-      onClick: () => {
-        if (window.confirm('Delete this garden permanently?')) deleteGarden.mutate({ id: gardenId });
-      },
+      onClick: () => setDeleteOpen(true),
     },
   ];
 
@@ -212,6 +211,24 @@ export function GardenView({ gardenId, gardenName, initialBeds, initialPlants, i
           }}
         />
       )}
+      {renameOpen && (
+        <PromptDialog
+          title="Rename garden"
+          initialValue={displayName}
+          onCancel={() => setRenameOpen(false)}
+          onSave={(v) => { renameGarden.mutate({ id: gardenId, name: v }); setRenameOpen(false); }}
+        />
+      )}
+      {deleteOpen && (
+        <ConfirmDialog
+          title="Delete garden?"
+          message="This deletes the garden, its beds, and all entries permanently."
+          confirmLabel="Delete garden"
+          destructive
+          onCancel={() => setDeleteOpen(false)}
+          onConfirm={() => { deleteGarden.mutate({ id: gardenId }); setDeleteOpen(false); }}
+        />
+      )}
     </div>
   );
 }
@@ -223,9 +240,7 @@ function SetupBanner({ onDone }: { onDone: () => void }) {
         <span className="text-[10px] uppercase tracking-[0.18em] font-semibold text-[#8C4A2E]">Setup</span>
         <span className="text-[13px] text-ink font-medium">Draw beds, place plants</span>
       </div>
-      <Button size="sm" onClick={onDone} className="bg-ink text-paper hover:bg-ink">
-        Done
-      </Button>
+      <Button size="sm" variant="dark" onClick={onDone}>Done</Button>
     </div>
   );
 }

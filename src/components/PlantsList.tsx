@@ -11,6 +11,7 @@ import {
   progressPercent,
   type PlantWithCycle,
 } from '@/lib/plantStats';
+import { asDate } from '@/lib/dateUtils';
 
 export type ListPlant = PlantWithCycle & {
   emoji: string;
@@ -23,11 +24,6 @@ type Props = {
   plants: ListPlant[];
   onEnterSetup: () => void;
 };
-
-function asDate(v: Date | string | null | undefined): Date | null {
-  if (!v) return null;
-  return v instanceof Date ? v : new Date(v);
-}
 
 export function PlantsList({ gardenId, plants, onEnterSetup }: Props) {
   const router = useRouter();

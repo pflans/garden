@@ -1,6 +1,6 @@
 import { type ButtonHTMLAttributes } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dark';
 type Size = 'sm' | 'md' | 'lg';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -21,6 +21,7 @@ const variants: Record<Variant, string> = {
   secondary: 'bg-surface text-ink border border-border hover:border-sage hover:text-sage-deep',
   ghost: 'text-ink-2 hover:text-ink hover:bg-surface-alt',
   danger: 'text-danger border border-[#E8DAD8] hover:bg-[#FBF1F1] hover:border-danger',
+  dark: 'bg-ink text-paper hover:bg-ink-2',
 };
 
 export function Button({ variant = 'primary', size = 'md', className = '', ...props }: Props) {

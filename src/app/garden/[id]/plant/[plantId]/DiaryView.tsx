@@ -7,6 +7,7 @@ import { AddEntryForm } from '@/components/AddEntryForm';
 import { DiaryEntryCard } from '@/components/DiaryEntryCard';
 import { Plus } from 'lucide-react';
 import { daysGrowing, daysToFirstHarvest, progressPercent } from '@/lib/plantStats';
+import { asDate } from '@/lib/dateUtils';
 import { trpc } from '@/lib/trpc/client';
 
 type Entry = { id: string; notes: string; photoUrl: string | null; entryDate: Date | string; seasonYear: number };
@@ -41,16 +42,8 @@ export function DiaryView({ plant, initialEntries, initialAdding = false }: { pl
   }
 
   const now = new Date();
-  const plantedAt = plant.plantedAt
-    ? plant.plantedAt instanceof Date
-      ? plant.plantedAt
-      : new Date(plant.plantedAt)
-    : null;
-  const lastHarvestedAt = plant.lastHarvestedAt
-    ? plant.lastHarvestedAt instanceof Date
-      ? plant.lastHarvestedAt
-      : new Date(plant.lastHarvestedAt)
-    : null;
+  const plantedAt = asDate(plant.plantedAt);
+  const lastHarvestedAt = asDate(plant.lastHarvestedAt);
   const norm = {
     plantedAt,
     daysToMaturity: plant.daysToMaturity,

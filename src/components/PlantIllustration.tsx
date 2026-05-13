@@ -8,13 +8,22 @@ type Props = {
 export function PlantIllustration({ slug, emoji, size = 32, className = '' }: Props) {
   if (slug) {
     return (
-      <img
-        src={`/illustrations/${slug}.svg`}
-        alt=""
-        width={size}
-        height={size}
-        className={className}
-        style={{ color: 'currentColor' }}
+      <span
+        aria-hidden
+        className={`inline-block ${className}`}
+        style={{
+          width: size,
+          height: size,
+          backgroundColor: 'currentColor',
+          WebkitMaskImage: `url(/illustrations/${slug}.svg)`,
+          maskImage: `url(/illustrations/${slug}.svg)`,
+          WebkitMaskRepeat: 'no-repeat',
+          maskRepeat: 'no-repeat',
+          WebkitMaskSize: 'contain',
+          maskSize: 'contain',
+          WebkitMaskPosition: 'center',
+          maskPosition: 'center',
+        }}
       />
     );
   }

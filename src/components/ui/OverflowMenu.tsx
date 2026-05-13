@@ -35,7 +35,7 @@ export function OverflowMenu({ items }: { items: (MenuItem | 'divider')[] }) {
       {open && (
         <div
           role="menu"
-          className="absolute top-10 right-0 z-30 bg-surface border border-border rounded-xl shadow-[0_10px_28px_rgba(60,50,30,0.12)] p-1.5 min-w-[180px]"
+          className="absolute top-10 right-0 z-30 bg-surface border border-border rounded-xl shadow-md p-1.5 min-w-[180px]"
         >
           {items.map((item, i) =>
             item === 'divider' ? (

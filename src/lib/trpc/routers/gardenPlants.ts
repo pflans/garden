@@ -69,6 +69,8 @@ export const gardenPlantsRouter = router({
       return row;
     }),
 
+  // Beds are per-garden (not per-season), so cloning plants into the new
+  // season preserves the same bedId references; no bed copy is needed.
   copyLastSeason: publicProcedure
     .input(z.object({ gardenId: z.string().uuid(), fromYear: z.number().int(), toYear: z.number().int() }))
     .mutation(async ({ input }) => {

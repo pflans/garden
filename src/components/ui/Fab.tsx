@@ -10,7 +10,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 export function Fab({ variant = 'primary', icon, label, className = '', ...props }: Props) {
   const skin =
     variant === 'primary'
-      ? 'bg-sage text-white shadow-[0_6px_16px_rgba(107,132,117,0.35)]'
+      ? 'bg-sage text-white shadow-fab'
       : 'bg-surface text-ink border border-border shadow-[0_4px_12px_rgba(60,50,30,0.1)]';
   return (
     <button
