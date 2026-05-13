@@ -29,9 +29,11 @@ export const plantLibrary = pgTable('plant_library', {
   scientificName: text('scientific_name').notNull().default(''),
   category: text('category').notNull(),
   daysToMaturity: integer('days_to_maturity'),
+  harvestFrequencyDays: integer('harvest_frequency_days'),
   spacingCm: integer('spacing_cm'),
   description: text('description').notNull().default(''),
   emoji: text('emoji').notNull().default('🌱'),
+  illustrationSlug: text('illustration_slug'),
 });
 
 export const gardenPlants = pgTable('garden_plants', {
@@ -45,6 +47,7 @@ export const gardenPlants = pgTable('garden_plants', {
   xPct: real('x_pct').notNull(),
   yPct: real('y_pct').notNull(),
   plantedAt: timestamp('planted_at'),
+  lastHarvestedAt: timestamp('last_harvested_at'),
   emoji: text('emoji').notNull().default('🌱'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });

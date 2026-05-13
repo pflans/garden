@@ -15,6 +15,13 @@
       "when": 1778483366240,
       "tag": "0001_zippy_crusher_hogan",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1778651147267,
+      "tag": "0002_slimy_iron_patriot",
+      "breakpoints": true
     }
   ]
 }

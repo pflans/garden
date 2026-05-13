@@ -3,9 +3,11 @@ export type PlantLibraryEntry = {
   scientificName: string;
   category: 'vegetable' | 'herb' | 'fruit' | 'flower';
   daysToMaturity: number | null;
+  harvestFrequencyDays: number | null;
   spacingCm: number | null;
   description: string;
   emoji: string;
+  illustrationSlug: string | null;
 };
 
 export const PLANT_LIBRARY: PlantLibraryEntry[] = [
